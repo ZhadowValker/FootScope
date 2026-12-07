@@ -93,7 +93,15 @@ Finding body points is the slow part. Choose the AI model size in Settings:
 | lite | Raspberry Pi with 2 GB, or when results are needed fastest | Less exact |
 | heavy | Laptop/PC | Most exact |
 
-The automatic tests measure the speed of each size on an ARM computer like the Pi's (GitHub Actions, "Raspberry Pi installer + speed" job). A Pi 4B is slower than that test machine, so expect several minutes for a 10-second walk with the full model; exact Pi 4B timings will be added after the first real run.
+Measured by the automatic tests on an ARM64 Linux computer (same processor type as the Pi, but a faster server chip), for a typical walk of 2 cameras × 10 s × 30 fps = 600 frames:
+
+| Model size | Measured (ARM64 server) | Raspberry Pi 4B (estimate, not yet measured) |
+|---|---|---|
+| lite | 0.03 s per frame → 0.3 min | roughly 1–3 min |
+| full | 0.04 s per frame → 0.4 min | roughly 2–4 min |
+| heavy | 0.11 s per frame → 1.1 min | roughly 5–10 min |
+
+The Pi 4B numbers are estimates (a Pi 4B core is several times slower than the test server). Run `~/FootScope/lab/.venv/bin/python ~/FootScope/lab/scripts/speed.py` on your Pi to measure it.
 
 **Faster option:** let the Pi only record, and process on a PC: on the PC, open FootScope Lab → **Add videos from files** with the two `.mkv` files from the Pi's data folder (`sessions/<test>/trials/walk-01/raw/`).
 

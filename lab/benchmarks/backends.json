@@ -1,0 +1,9 @@
+{
+ "mediapipe": {
+  "seconds": 28.0,
+  "four_cam_reproj_px": 12.18,
+  "pair_reproj_px_median": 6.43,
+  "valid_3d": 0.895,
+  "bone_cv_pct_mean": 2.72
+ }
+}

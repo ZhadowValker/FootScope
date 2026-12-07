@@ -56,6 +56,25 @@ jobs:
           name: sample-results
           path: lab/benchmarks/
 
+  model-benchmark:
+    name: Body-point models compared (MediaPipe vs RTMPose)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2
+      - run: pip install -e ".[dev,rtmpose]"
+      - run: python scripts/compare_backends.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-benchmark
+          path: lab/benchmarks/backends.json
+
   windows-installer:
     name: Windows installer + self-test + server start
     runs-on: windows-latest

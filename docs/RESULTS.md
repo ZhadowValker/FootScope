@@ -62,7 +62,16 @@ One person balancing on a treadmill, 4 cameras with a lab calibration (`lab/samp
 | Cameras agree within (2-camera pairs) | 3–10 px |
 | Thigh and shin length over time | steady within 2–4 % |
 
-## 5. Sync (lining up the videos)
+## 5. Body-point models compared (CI, real 4-camera sample)
+
+| Model | 3D on frames | Cameras agree (2-camera pairs) | Bone length steadiness | Time (CPU) |
+|---|---|---|---|---|
+| MediaPipe Pose heavy (default without a graphics card) | 89.5 % | 6.4 px | 2.7 % | 33 s |
+| RTMPose-m Halpe26, with toe points (default with a graphics card) | 100 % | 6.4 px | 2.3 % | 139 s (much faster on a graphics card) |
+
+Produced by `lab/scripts/compare_backends.py`, run automatically on every change.
+
+## 6. Sync (lining up the videos)
 
 | Test | Result |
 |---|---|
@@ -70,8 +79,8 @@ One person balancing on a treadmill, 4 cameras with a lab calibration (`lab/samp
 | Recording with no beep | correctly rejected (falls back to movement) |
 | Movement matching, computer-made and real video, shifts of −7, 3, 12 frames | recovered within 1 frame |
 
-## 6. Not yet done
+## 7. Not yet done
 
 - A study with patients against a gait laboratory (talc footprints + tape measure is a cheap first step).
-- RTMPose (model with toe points) benchmark – runs on the user's PC and in CI; the model files cannot be downloaded in the development container.
+- RTMPose on the real walking videos (only checked on the 4-camera sample so far).
 - Testing on real Android phones and iPhones in a clinic.

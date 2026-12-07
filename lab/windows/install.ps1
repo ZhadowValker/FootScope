@@ -49,14 +49,19 @@ if ($LASTEXITCODE -ne 0) { Fail "Could not install FootScope Lab." }
 Say "3/7 Looking for a graphics card"
 $gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
 Write-Host ("Found: " + ($(if ($gpus.Count) { $gpus -join ", " } else { "none" })))
+$backend = "mediapipe"
 if (-not $NoGpu -and ($gpus -match "NVIDIA|AMD|Radeon|Arc")) {
   & $uv pip install --python $py "rtmlib>=0.0.13" "onnxruntime-directml>=1.17"
-  if ($LASTEXITCODE -ne 0) { Write-Host "The graphics-card option could not be added; FootScope Lab still works without it." -ForegroundColor Yellow }
+  if ($LASTEXITCODE -eq 0) {
+    $backend = "rtmpose"      # better in our tests (toe points, more frames in 3D); uses the graphics card
+    Write-Host "Graphics card found: using the RTMPose model (with toe points)."
+  } else { Write-Host "The graphics-card option could not be added; FootScope Lab still works without it." -ForegroundColor Yellow }
 }
 
 # 4. Models
 Say "4/7 Downloading the AI model files"
 & $py -m footscope_lab.cli models
+if ($backend -eq "rtmpose") { & $py -c "from rtmlib import BodyWithFeet; BodyWithFeet(mode='balanced', backend='onnxruntime', device='cpu'); print('RTMPose model files ready')" }
 if ($LASTEXITCODE -ne 0) { Fail "Could not download the model files. Check the internet connection." }
 
 # 5. Data folder
@@ -75,8 +80,8 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 $cfg = Join-Path $env:APPDATA "FootScopeLab"
 New-Item -ItemType Directory -Force -Path $cfg | Out-Null
 $settingsFile = Join-Path $cfg "settings.json"
-$settings = @{ data_dir = $DataDir; board = "A3"; backend = "mediapipe"; voice = $true; look = "clinic"; beep_volume = 0.8; show_experimental = $false; clinic_name = "" }
-if (Test-Path $settingsFile) { try { $old = Get-Content $settingsFile -Raw | ConvertFrom-Json; $old.data_dir = $DataDir; $settings = $old } catch {} }
+$settings = @{ data_dir = $DataDir; board = "A3"; backend = $backend; voice = $true; look = "clinic"; beep_volume = 0.8; show_experimental = $false; clinic_name = "" }
+if (Test-Path $settingsFile) { try { $old = Get-Content $settingsFile -Raw | ConvertFrom-Json; $old.data_dir = $DataDir; $old.backend = $backend; $settings = $old } catch {} }
 $settings | ConvertTo-Json | Set-Content -Encoding UTF8 $settingsFile
 Write-Host "Data folder: $DataDir"
 

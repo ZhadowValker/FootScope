@@ -18,7 +18,7 @@
 |---|---|---|
 | D1 | PC screen only on `http://127.0.0.1:8080` (this computer only). Phones join on `https://<PC address>:8443` with a **session code** from the QR | Patient videos cannot be reached by other devices on the Wi-Fi. Localhost needs no certificate warning |
 | D2 | Phones placed **both in front**, each **30–40° off the walking line** (60–80° apart), 0.5–0.9 m high, person **walks toward** the phones, portrait | OpenCap and Pose2Sim evidence (research §5). Overrides the side/end placement in the first UX draft |
-| D3 | Calibration ladder: **A4 floor markers** (default, any printer) → ChArUco board → import a file | Big accurate boards are hard to get in clinics |
+| D3 | Calibration: printed **ChArUco board standing upright** about 2 m in front of the phones (A4/A3/A2 sizes); floor and "up" found from the patient's feet and body; import a file as an option. *(Changed during S4: a sheet lying flat on the floor is only ~10 pixels tall from a phone 4 m away at hip height.)* | Works with any printer; height and lean of the board do not matter |
 | D4 | Sync: PC plays a **chirp** (2–6 kHz, 0.3 s) at start and end; phones record with audio clean-up off. Cross-checked with movement matching | Under 1 frame; second chirp measures drift |
 | D5 | Measures in two tiers: **core** (speed, cadence, step/stride length & width, stance/swing/double support, symmetry, knee & hip bend) and **experimental** (knock-knee, pelvis drop, foot angle, trunk lean, ankle) | Two phones + AI cannot yet measure the experimental ones reliably (research §1.7) |
 | D6 | Not reported at all: twisting/rotation angles, foot roll in/out, front-back pelvic tilt | Not reliable from video (research §1.7) |
@@ -64,13 +64,13 @@ World coordinates in the engine: metres, **Z up**, floor Z = 0 (the research doc
 
 | Sprint | Outcome | Status |
 |---|---|---|
-| S0 Plan | Plan v2, research, UX spec, Kanban, CI | in progress |
-| S1 Baseline | Engine end-to-end on sample data (CLI) | in progress (baseline measured) |
-| S2 Truth | Truth walker, sync, metric tests | in progress |
-| S3 Capture | Server, phone page, pairing, chirp, upload, PC screens | next |
-| S4 Calibration for clinics | A4 floor markers, ChArUco, lens cache | |
-| S5 Windows | Installer, data folder on external drive, certificate, firewall rule, self-test | |
-| S6 Hardening | Plain-language docs, error messages, release | |
+| S0 Plan | Plan v2, research, UX spec, Kanban, CI | done |
+| S1 Baseline | Engine end-to-end on sample data (CLI) | done (baseline stored) |
+| S2 Truth | Truth walker, sync, metric tests, real-walk cross-check with OpenCap | done |
+| S3 Capture | Server, phone page, pairing, chirp, upload, PC screens | done (dress rehearsal with browser phones) |
+| S4 Calibration for clinics | Upright ChArUco board (A4–A2), floor and "up" from the feet, camera self-check, crossed-video fix. A4 floor markers moved to later: a sheet lying flat is too small in the picture from 4 m | done (v0.1) |
+| S5 Windows | Installer, data folder on external drive, certificate, firewall rule, self-test | done, checked by CI on Windows |
+| S6 Hardening | Plain-language docs, error messages, release | in progress |
 | Later | RTMPose default if better, native phone apps, pressure plate, validation study | |
 
 ## 6. Risks and answers

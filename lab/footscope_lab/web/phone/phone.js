@@ -48,8 +48,8 @@
     const tile = (r, title, sub) => `<button class="tile" data-r="${r}" ${taken[r] ? "disabled" : ""}><span class="badge">${r}</span>
       <span><b>${title}</b><br><span class="mute">${sub}</span>${taken[r] ? `<br><span class="chip">Already used</span>` : ""}</span></button>`;
     screen(`<h1>Which camera is this phone?</h1>
-      <div class="tiles">${tile("A", "Camera A – left", "Stands in front of the walkway, to the patient's right side as they walk toward you")}
-      ${tile("B", "Camera B – right", "Stands in front of the walkway, on the other side")}</div>`);
+      <div class="tiles">${tile("A", "Camera A – left phone", "The phone on the left, when you stand behind the phones and look down the walkway")}
+      ${tile("B", "Camera B – right phone", "The phone on the right, when you stand behind the phones and look down the walkway")}</div>`);
     main.querySelectorAll(".tile").forEach((b) => (b.onclick = () => chooseRole(b.dataset.r)));
   }
 
@@ -57,7 +57,7 @@
     S.state = "place";
     screen(`<h1>Place the phone</h1>${stage()}
       <ol><li>Stand the phone <b>upright</b> on a tripod or books, about <b>knee to hip height</b> (0.5–0.9 m). Do not hold it.</li>
-      <li>Put it <b>in front of the walkway</b>, about 30–40° to the ${S.role === "A" ? "left" : "right"} of the walking line, 4–6 m from the start.</li>
+      <li>Put it <b>in front of the walkway</b>, about 30–40° to the ${S.role === "A" ? "left" : "right"} of the walking line (as seen from behind the phones), 4–6 m from the start.</li>
       <li>The patient must stay <b>head to toes</b> in the picture from the start line to the stop line.</li></ol>
       <button class="btn primary big" id="placed">Phone is in place</button>`);
     attachVideo();

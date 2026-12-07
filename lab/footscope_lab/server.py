@@ -348,6 +348,23 @@ def pc_app(hub: Hub) -> FastAPI:
         hub.enqueue(sid, tid)
         return {"ok": True}
 
+    @api.post("/sessions/{sid}/calibration-import")
+    async def calibration_import(sid: str, file: UploadFile):
+        """Advanced: use a calibration made by another tool (FootScope cameras.json or Qualisys .qca.txt).
+        Camera names must be A and B (or are renamed in order)."""
+        _session_or_404(hub, sid)
+        cdir = hub.store.session_dir(sid) / "calibration"
+        tmp = cdir / ("import" + (".qca.txt" if (file.filename or "").endswith(".txt") else ".json"))
+        tmp.write_bytes(await file.read())
+        try:
+            cams = calibration.load_cameras(tmp)
+        except Exception:
+            raise HTTPException(400, "This calibration file could not be read.") from None
+        for c, role in zip(cams, "ABCD"):
+            c.name = role
+            (cdir / f"cam_{role}.json").write_text(json.dumps(c.to_dict()))
+        return _save_cameras(hub, sid)
+
     @api.post("/sessions/{sid}/calibration/{role}")
     async def pc_board_photo(sid: str, role: str, request: Request):
         """Board photo taken from a video file (PC upload path) or sent by the PC screen."""

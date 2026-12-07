@@ -28,6 +28,8 @@ Words used in this spec (and in the UI)
 
 ---
 
+> **Update after plan v2 (product owner):** phone placement follows the research (`docs/research/clinical-evidence.md` §5): **both phones in front of the walkway, one on each side, each 30–40° off the walking line, upright (portrait), 0.5–0.9 m high; the patient walks toward the phones.** Camera A = left phone, Camera B = right phone (seen from behind the phones). The board is photographed **standing upright** about 2 m in front of the phones. Where this spec says "side/front", "sideways" or "board flat in the middle of the walkway", the v0.1 app follows this note instead.
+
 ## 1. Design principles
 
 1. **One obvious next step.** Every screen has exactly one primary (filled) button, labelled with a verb that says what happens ("Take board photos", not "Next"). Everything else is secondary or tucked under "More". A clinician who only ever presses the big teal button must reach a report.

@@ -56,6 +56,27 @@ jobs:
           name: sample-results
           path: lab/benchmarks/
 
+  windows-installer:
+    name: Windows installer + self-test + server start
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the installer without questions
+        shell: pwsh
+        run: '& "lab/windows/install.ps1" -Quiet -SkipFirewall -SkipShortcut -DataDir "$env:RUNNER_TEMP\fs data é"'
+      - name: Start FootScope Lab and check the PC screen and phone address answer
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "lab/.venv/Scripts/python.exe" -ArgumentList "-m","footscope_lab.cli","serve","--no-browser" -PassThru -WorkingDirectory lab
+          Start-Sleep -Seconds 20
+          $s = Invoke-RestMethod http://127.0.0.1:8080/api/status
+          Write-Host "version $($s.version) data ok: $($s.data.ok)"
+          if (-not $s.data.ok) { throw "data folder not usable" }
+          $r = curl.exe -sk https://127.0.0.1:8443/ping
+          Write-Host $r
+          if ($r -notmatch "FootScope") { throw "phone address did not answer" }
+          Stop-Process -Id $p.Id -Force
+
   web:
     name: Web pages syntax
     runs-on: ubuntu-latest
@@ -65,4 +86,5 @@ jobs:
         with: { node-version: "22" }
       - run: |
           for f in $(find lab/footscope_lab/web -name "*.js" -not -path "*/vendor/*"); do node --check "$f" || exit 1; done
+          python3 -c "import pathlib,re,sys; bad=[str(p) for p in pathlib.Path('lab/footscope_lab/web').rglob('*.html') if not p.read_text().lstrip().lower().startswith('<!doctype html>')]; print(bad or 'html OK'); sys.exit(1 if bad else 0)"
           echo "JS OK"

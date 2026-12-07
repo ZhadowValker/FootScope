@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="clinic"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FootScope Lab</title>
+<link rel="stylesheet" href="/web/shared/tokens.css">
+<link rel="stylesheet" href="/web/pc/style.css">
+<script type="importmap">{"imports":{"three":"/web/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="logo" href="#/home" aria-label="FootScope Lab home">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/>
+      <path d="M11 7c3-1 5 1 5 4v6c4 0 8 1 8 5v3H10c-2-6-2-15 1-18z" fill="var(--accent-ink)"/></svg>
+    <span>FootScope Lab</span></a>
+  <span class="who" id="who"></span>
+  <nav class="toplinks"><a href="#/help">Help</a><a href="#/settings">Settings</a></nav>
+</header>
+<nav class="stepper" id="stepper" hidden aria-label="Walk test steps"></nav>
+<div class="shell">
+  <main id="main" tabindex="-1"></main>
+  <aside id="side" hidden aria-label="Cameras"></aside>
+</div>
+<footer class="foot">Screening aid, not a diagnosis. Not yet validated against a gait laboratory. Nothing leaves this computer.</footer>
+<div id="toasts" aria-live="polite"></div>
+<script src="/web/pc/app.js"></script>
+</body></html>

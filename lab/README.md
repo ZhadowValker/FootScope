@@ -14,6 +14,8 @@ FootScope Lab turns **two ordinary phones and one Windows computer** into a simp
 
 ---
 
+> **Camera box option:** instead of two phones and a Windows PC, FootScope Lab also runs on a **Raspberry Pi 4B with two USB cameras** fixed in the room. See [docs/RASPBERRY-PI.md](../docs/RASPBERRY-PI.md).
+
 ## 1. What you need
 
 | Item | Notes |

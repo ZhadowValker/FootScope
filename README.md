@@ -7,6 +7,8 @@ FootScope has two parts. Both are free and keep all videos on your own devices.
 | **FootScope (quick check)** | One phone, in the browser. Front, side and back videos plus foot photos, 2D measurements and a printable report. | This page, below |
 | **FootScope Lab (2-phone 3D)** | Two phones + one Windows computer = a simple walking lab: 3D stick figure, walking speed, step length, knee and hip movement, left vs right, plain-language report. For clinics that cannot pay for a gait laboratory. | [lab/README.md](lab/README.md) |
 
+FootScope Lab also runs as a **camera box: Raspberry Pi 4B + 2 USB cameras** – [docs/RASPBERRY-PI.md](docs/RASPBERRY-PI.md).
+
 FootScope Lab: plan [docs/PLAN.md](docs/PLAN.md) · test results [docs/RESULTS.md](docs/RESULTS.md) · research [docs/research/clinical-evidence.md](docs/research/clinical-evidence.md)
 
 ---

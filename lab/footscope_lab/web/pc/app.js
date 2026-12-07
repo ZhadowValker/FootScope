@@ -78,8 +78,8 @@
       }
       const help = p && p.board_text && p.board !== "ok" ? `<p class="help">${esc(p.board_text)}</p>` : "";
       return `<div class="card camcard"><div class="head"><span class="badge">${role}</span>Camera ${role}</div>
-        <div class="pv">${p && p.connected ? `<img alt="Live picture from camera ${role}" src="/api/sessions/${esc(sid)}/preview/${role}?t=${Date.now()}" onerror="this.replaceWith(document.createTextNode('No picture yet'))">` : "Scan the code with this phone"}</div>
-        <div class="chips">${chips.join("")}</div>${help}</div>`;
+        <div class="pv" ${G.status && G.status.box ? 'style="aspect-ratio:16/9"' : ""}>${p && p.connected ? `<img alt="Live picture from camera ${role}" src="/api/sessions/${esc(sid)}/preview/${role}?t=${Date.now()}" onerror="this.replaceWith(document.createTextNode('No picture yet'))">` : "Scan the code with this phone"}</div>
+        <div class="chips">${chips.join("")}</div>${help}${p && p.error ? `<p class="err">${esc(p.error)}</p>` : ""}</div>`;
     };
     side.innerHTML = card("A") + card("B") + (opts.extra || "");
   }
@@ -163,8 +163,33 @@
     };
   }
 
+  async function boxCameras(sid, s) {
+    const b = await api("/box");
+    const opt = (sel) => b.cameras.map((c) => `<option value="${esc(c.device)}" ${c.device === sel ? "selected" : ""}>${esc(c.name)} (${esc(c.device)})</option>`).join("");
+    main.innerHTML = `<h1>Cameras</h1>
+      <p>FootScope is running on the camera box. ${b.cameras.length} USB camera(s) found.</p>
+      ${b.cameras.length < 2 ? '<div class="card" style="border-color:var(--bad)"><b class="err">Plug in two USB cameras</b> (blue USB 3 ports on a Raspberry Pi 4B), then press Look again.</div>' : ""}
+      <div class="card"><div class="row"><div><label for="ca">Camera A – left (seen from behind the cameras)</label><select id="ca">${opt(b.devices.A)}</select></div>
+        <div><label for="cb">Camera B – right</label><select id="cb">${opt(b.devices.B)}</select></div></div>
+        <div class="row"><div><label for="rs">Picture size</label><select id="rs">${["640x480", "1280x720", "1920x1080"].map((x) => `<option ${x === b.size ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+        <div><label for="fp">Frames per second</label><select id="fp">${[30, 60].map((x) => `<option ${x === b.fps ? "selected" : ""}>${x}</option>`).join("")}</select></div></div>
+        <p class="help">1280×720 at 30 fps works on every Raspberry Pi 4B. Use 60 fps only if both cameras support it.</p>
+        <div class="actions" style="justify-content:flex-start"><button class="btn" id="save">Save cameras</button><button class="btn ghost" id="look">Look again</button></div></div>
+      ${s.calibration && s.calibration.state === "ok" ? `<div class="card"><span class="chip ok">Saved camera set-up</span> <p>${esc(s.calibration.note || "")}</p></div>` : ""}
+      <div class="actions"><a class="btn ghost" href="#/t/${esc(sid)}/patient">Back</a>
+        <a class="btn ${s.calibration && s.calibration.state === "ok" ? "" : "primary"}" href="#/t/${esc(sid)}/board">Take board photos</a>
+        ${s.calibration && s.calibration.state === "ok" ? `<a class="btn primary" href="#/t/${esc(sid)}/record">Cameras not moved – go to Record</a>` : ""}</div>`;
+    $("#look").onclick = () => boxCameras(sid, s);
+    $("#save").onclick = async () => {
+      try { await api("/box", { method: "PUT", body: { devices: { A: $("#ca").value, B: $("#cb").value }, box_size: $("#rs").value, box_fps: Number($("#fp").value) } }); toast("Saved"); }
+      catch (e) { toast(e.message); }
+    };
+    every(2500, async () => { try { G.live = await api(`/sessions/${sid}/live`); camCards(sid, G.live); } catch (e) { /* retry */ } });
+  }
+
   async function phones(sid) {
     const s = await api(`/sessions/${sid}`); stepper(sid, "phones", s); setWho(s);
+    if (G.status && G.status.box) return boxCameras(sid, s);
     const p = await api(`/sessions/${sid}/pair`, { method: "POST" });
     const host = p.addresses[0] ? `${p.addresses[0]}:${G.status ? G.status.ports.landing : 8088}` : "this computer";
     main.innerHTML = `<h1>Connect two phones</h1>
@@ -175,7 +200,7 @@
         ${p.addresses.length > 1 ? `<label for="ip">Phones can't connect? Try another address of this computer:</label><select id="ip">${p.addresses.map((a) => `<option>${esc(a)}</option>`).join("")}</select>` : ""}</div></div>
       <ol class="steps" style="counter-reset:s 2"><li>The first time, the phone shows a safety warning such as "Your connection is not private". This is expected – the connection only goes to this computer. The phone page shows the exact taps.</li>
       <li>On each phone, allow the camera and choose <b>Camera A</b> on one phone and <b>Camera B</b> on the other.</li></ol>
-      <div class="card"><h2>Sound check</h2><p>The computer plays a short beep at the start of each walk so the two videos can be lined up. Turn the computer's sound up.</p>
+      <div class="card" ${G.status && G.status.box ? "hidden" : ""}><h2>Sound check</h2><p>The computer plays a short beep at the start of each walk so the two videos can be lined up. Turn the computer's sound up.</p>
         <button class="btn" id="beep">Play test beep</button></div>
       <div class="actions"><a class="btn ghost" href="#/t/${esc(sid)}/patient">Back</a><a class="btn ghost" href="#/t/${esc(sid)}/files">Use videos from files instead</a>
         <button class="btn primary" id="next">Continue to board photos</button></div>`;

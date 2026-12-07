@@ -75,6 +75,30 @@ jobs:
           name: model-benchmark
           path: lab/benchmarks/backends.json
 
+  raspberry-pi:
+    name: Raspberry Pi installer + speed (ARM64 Linux)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the Raspberry Pi installer
+        run: bash lab/raspberry-pi/install.sh
+      - name: Camera box server answers
+        run: |
+          sleep 20
+          curl -sf http://127.0.0.1:8080/api/status | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['version'], 'box', d['box']); assert d['box']"
+      - name: Tests on ARM
+        working-directory: lab
+        run: |
+          uv pip install --python .venv/bin/python pytest httpx
+          .venv/bin/python -m pytest -q -m "not slow"
+      - name: Speed of each AI model size on ARM
+        working-directory: lab
+        run: .venv/bin/python scripts/speed.py | tee benchmarks/speed-arm64.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speed-arm64
+          path: lab/benchmarks/speed-arm64.json
+
   windows-installer:
     name: Windows installer + self-test + server start
     runs-on: windows-latest

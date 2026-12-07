@@ -32,6 +32,11 @@ DEFAULT_SETTINGS = {
     "beep_volume": 0.8,
     "show_experimental": False,
     "clinic_name": "",
+    "model_variant": "heavy",        # MediaPipe size: heavy (best), full (Raspberry Pi), lite (fastest)
+    "box_devices": {},               # camera box: {"A": "/dev/video0", "B": "/dev/video2"}
+    "box_size": "1280x720",
+    "box_fps": 30,
+    "box_pin": "",                   # camera box: PIN that tablets/phones type to open the screen
 }
 
 

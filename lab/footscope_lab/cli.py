@@ -27,6 +27,8 @@ def main(argv=None) -> int:
     s.add_argument("--phone-port", type=int, default=8443)
     s.add_argument("--landing-port", type=int, default=8088)
     s.add_argument("--no-browser", action="store_true")
+    s.add_argument("--box", action="store_true", help="camera box: record two USB cameras on this computer (e.g. Raspberry Pi 4B)")
+    sub.add_parser("cameras", help="list the USB cameras this computer can see")
 
     pr = sub.add_parser("process", help="process videos from the command line")
     pr.add_argument("--video", action="append", required=True, help="NAME=path, e.g. A=walk_a.mp4 (2 or more)")
@@ -47,7 +49,15 @@ def main(argv=None) -> int:
 
     if a.cmd == "serve":
         from .server import serve
-        serve(a.pc_port, a.phone_port, a.landing_port, open_browser=not a.no_browser)
+        serve(a.pc_port, a.phone_port, a.landing_port, open_browser=not a.no_browser, box=a.box)
+        return 0
+
+    if a.cmd == "cameras":
+        from .capture import list_cameras
+        cams = list_cameras()
+        for c in cams:
+            print(f"  {c['device']:<14} {c['name']}")
+        print(f"{len(cams)} camera(s) found." + ("" if len(cams) >= 2 else " Plug in two USB cameras."))
         return 0
 
     if a.cmd == "process":
@@ -81,7 +91,7 @@ def main(argv=None) -> int:
 
     if a.cmd == "models":
         from . import keypoints
-        for v in ("heavy", "full"):
+        for v in ("heavy", "full", "lite"):
             print("Model:", keypoints.model_path(v))
         try:
             import rtmlib  # noqa: F401

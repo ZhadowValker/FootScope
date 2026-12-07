@@ -44,6 +44,7 @@ class Hub:
         self.commands: dict[str, dict] = {}        # session id -> latest command
         self.previews: dict[tuple, bytes] = {}     # (sid, role) -> jpeg
         self.jobs: dict[tuple, dict] = {}          # (sid, tid) -> progress
+        self.box = None                            # camera box (USB cameras on this computer), or None
         self.q: queue.Queue = queue.Queue()
         threading.Thread(target=self._worker, daemon=True).start()
 
@@ -70,6 +71,13 @@ class Hub:
         return None
 
     def phones(self, sid: str) -> list[dict]:
+        if self.box is not None:
+            cdir = self.store.session_dir(sid) / "calibration"
+            st = self.box.status()
+            return [{"id": f"usb-{role}", "role": role, "connected": True, "device": info.get("device"),
+                     "state": "recording" if "frames" in info else "ready", "rec_trial": self.commands.get(sid, {}).get("trial"),
+                     "board": "ok" if (cdir / f"cam_{role}.json").exists() else None, "error": info.get("error"),
+                     "fps": self.box.fps} for role, info in sorted(st.items())]
         now = time.time()
         with self.lock:
             out = []
@@ -110,7 +118,31 @@ class Hub:
                 extra["trial"] = last.get("trial") or (s["trials"][-1]["id"] if s["trials"] else None)
                 if extra["trial"]:
                     self.store.update_trial(sid, extra["trial"], state="receiving")
+            if self.box is not None:
+                return self._box_command(sid, cmd, extra)
             return self.command(sid, cmd, **extra)
+
+    def _box_command(self, sid: str, cmd: str, extra: dict) -> dict:
+        tid = extra.get("trial")
+        if cmd == "record":
+            r = self.box.start(self.store.trial_dir(sid, tid) / "raw")
+            if not r["ok"]:
+                self.store.update_trial(sid, tid, state="failed", error=r["text"])
+                raise HTTPException(400, r["text"])
+        elif cmd == "stop" and tid:
+            info = self.box.stop(self.store.trial_dir(sid, tid) / "raw")
+            errs = [v["error"] for v in info.values() if v.get("error")]
+            self.store.update_trial(sid, tid, sync={"method": "clock"}, videos={k: v["file"] for k, v in info.items()},
+                                    error=errs[0] if errs else None)
+            if len(self.store.raw_videos(sid, tid)) >= 2:
+                self.enqueue(sid, tid)
+        elif cmd == "board_photo":
+            for role in sorted(self.box.devices):
+                jpg = self.box.snapshot(role, full=True, max_age=0)
+                if jpg:
+                    _place_camera(self, sid, role, jpg)
+            save_box_calibration(self, sid)
+        return self.command(sid, cmd, **extra)
 
     # ------------------------------------------------------------- processing jobs
     def enqueue(self, sid: str, tid: str) -> None:
@@ -151,8 +183,11 @@ class Hub:
                 self.jobs[(sid, tid)] = {"state": "processing", "step": step, "text": text,
                                          "frac": round((k + frac) / len(order), 3)}
         backend = s.get("backend") or self.settings.get("backend", "mediapipe")
+        trial = next((t for t in s["trials"] if t["id"] == tid), {})
+        sync_mode = "clock" if (trial.get("sync") or {}).get("method") == "clock" else s.get("sync_mode", "auto")
         res = pipeline.run({k: str(v) for k, v in videos.items()}, cams, tdir / "results", work_dir=tdir / "work",
-                           backend=backend, session=s, progress=prog, sync_mode=s.get("sync_mode", "auto"))
+                           backend=backend, session=s, progress=prog, sync_mode=sync_mode,
+                           model_variant=self.settings.get("model_variant", "heavy"))
         summary = {m["id"]: m["value"] for m in res["metrics"] if m["tier"] == "core"}
         self.store.update_trial(sid, tid, state="done", result=summary, error=None)
         with self.lock:
@@ -207,6 +242,29 @@ def _save_cameras(hub: Hub, sid: str) -> dict:
     return info
 
 
+def save_box_calibration(hub: Hub, sid: str) -> None:
+    """Camera box: remember where the fixed cameras are, so the next patient needs no board photos."""
+    src = hub.store.session_dir(sid) / "calibration"
+    dst = store.config_dir() / "box"
+    dst.mkdir(parents=True, exist_ok=True)
+    for p in src.glob("cam_*.json"):
+        (dst / p.name).write_bytes(p.read_bytes())
+
+
+def load_box_calibration(hub: Hub, sid: str) -> dict | None:
+    src = store.config_dir() / "box"
+    files = sorted(src.glob("cam_*.json")) if src.exists() else []
+    if len(files) < 2:
+        return None
+    dst = hub.store.session_dir(sid) / "calibration"
+    for p in files:
+        (dst / p.name).write_bytes(p.read_bytes())
+    info = _save_cameras(hub, sid)
+    info["note"] = "Saved camera set-up used. Take new board photos if a camera was moved."
+    hub.store.update(sid, calibration=info)
+    return info
+
+
 def _place_camera(hub: Hub, sid: str, role: str, jpeg: bytes) -> dict:
     s = _session_or_404(hub, sid)
     img = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
@@ -240,24 +298,75 @@ def pc_app(hub: Hub) -> FastAPI:
     app = FastAPI(title="FootScope Lab", docs_url=None, redoc_url=None)
     api = APIRouter(prefix="/api")
 
+    def pin_ok(request: Request) -> bool:
+        pin = hub.settings.get("box_pin") or ""
+        return bool(pin) and secrets.compare_digest(request.cookies.get("fs_pin", ""), hashlib.sha256(pin.encode()).hexdigest())
+
     @app.middleware("http")
     async def only_this_computer(request: Request, call_next):
         host = request.client.host if request.client else ""
-        if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
-            return JSONResponse({"detail": "The FootScope Lab screen can only be opened on this computer."}, 403)
+        local = host in ("127.0.0.1", "::1", "localhost", "testclient") and not request.headers.get("x-test-remote")
+        if not local:
+            if hub.box is None:
+                return JSONResponse({"detail": "The FootScope Lab screen can only be opened on this computer."}, 403)
+            if not pin_ok(request) and request.url.path not in ("/login", "/api/login", "/web/shared/tokens.css"):
+                if request.url.path.startswith("/api/"):
+                    return JSONResponse({"detail": "Enter the PIN first."}, 401)
+                return RedirectResponse("/login")
         return await call_next(request)
+
+    @app.get("/login")
+    def login_page():
+        return FileResponse(WEB / "pc" / "login.html", headers={"Cache-Control": "no-store"})
+
+    @api.post("/login")
+    async def login(request: Request):
+        b = _json(await request.body())
+        pin = hub.settings.get("box_pin") or ""
+        time.sleep(0.5)                      # slows down guessing
+        if not pin or not secrets.compare_digest(str(b.get("pin", "")), pin):
+            raise HTTPException(401, "Wrong PIN.")
+        r = JSONResponse({"ok": True})
+        r.set_cookie("fs_pin", hashlib.sha256(pin.encode()).hexdigest(), httponly=True, samesite="strict", max_age=12 * 3600)
+        return r
+
+    @api.get("/box")
+    def box_info():
+        from . import capture
+        if hub.box is None:
+            return {"enabled": False}
+        return {"enabled": True, "cameras": capture.list_cameras(), "devices": hub.box.devices, "recording": hub.box.recording,
+                "size": hub.box.size, "fps": hub.box.fps}
+
+    @api.put("/box")
+    async def box_set(request: Request):
+        if hub.box is None:
+            raise HTTPException(400, "Camera box mode is off.")
+        b = _json(await request.body())
+        devs = {k: v for k, v in (b.get("devices") or {}).items() if k in ("A", "B", "C", "D") and v}
+        if len(set(devs.values())) != len(devs):
+            raise HTTPException(400, "Choose a different camera for A and B.")
+        hub.box.devices = devs
+        hub.settings["box_devices"] = devs
+        for k in ("box_size", "box_fps"):
+            if k in b:
+                hub.settings[k] = b[k]
+        hub.box.size, hub.box.fps = hub.settings["box_size"], int(hub.settings["box_fps"])
+        store.save_settings(hub.settings)
+        return box_info()
 
     @api.get("/status")
     def status():
         ips = netinfo.lan_addresses()
-        return {"version": __version__, "data": hub.store.check(), "settings": hub.settings, "addresses": ips,
-                "ports": hub.ports, "boards": list(printables.PRESETS)}
+        safe = {k: v for k, v in hub.settings.items() if k != "box_pin"}
+        return {"version": __version__, "data": hub.store.check(), "settings": safe, "addresses": ips,
+                "ports": hub.ports, "boards": list(printables.PRESETS), "box": hub.box is not None}
 
     @api.put("/settings")
     async def put_settings(request: Request):
         body = _json(await request.body())
         for k in store.DEFAULT_SETTINGS:
-            if k in body:
+            if k in body and k not in ("box_pin", "box_devices"):
                 hub.settings[k] = body[k]
         store.save_settings(hub.settings)
         hub.store.root = Path(hub.settings["data_dir"])
@@ -273,7 +382,11 @@ def pc_app(hub: Hub) -> FastAPI:
         code = str(b.pop("subject_code", "")).strip()
         if not code:
             raise HTTPException(400, "Please enter a patient code.")
-        return hub.store.create_session(code, **b)
+        s = hub.store.create_session(code, **b)
+        if hub.box is not None:
+            load_box_calibration(hub, s["id"])
+            s = hub.store.get(s["id"])
+        return s
 
     @api.get("/sessions/{sid}")
     def get_session(sid: str):
@@ -389,7 +502,7 @@ def pc_app(hub: Hub) -> FastAPI:
 
     @api.get("/sessions/{sid}/preview/{role}")
     def preview(sid: str, role: str):
-        b = hub.previews.get((sid, role))
+        b = hub.box.snapshot(role) if hub.box is not None else hub.previews.get((sid, role))
         if not b:
             raise HTTPException(404, "No picture yet")
         return Response(b, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
@@ -614,7 +727,8 @@ def requeue_unfinished(hub: Hub) -> None:
                 hub.enqueue(s["id"], t["id"])
 
 
-def serve(pc_port: int = 8080, phone_port: int = 8443, landing_port: int = 8088, open_browser: bool = True) -> None:
+def serve(pc_port: int = 8080, phone_port: int = 8443, landing_port: int = 8088, open_browser: bool = True,
+          box: bool = False) -> None:
     import asyncio
     import webbrowser
 
@@ -623,18 +737,31 @@ def serve(pc_port: int = 8080, phone_port: int = 8443, landing_port: int = 8088,
     settings = store.load_settings()
     st = store.Store(settings["data_dir"])
     hub = Hub(st, settings, {"pc": pc_port, "phone": phone_port, "landing": landing_port})
+    if box:
+        from . import capture
+        devs = settings.get("box_devices") or {}
+        if len(devs) < 2:
+            found = capture.list_cameras()
+            devs = {r: c["device"] for r, c in zip("AB", found)}
+        hub.box = capture.Box(devs, settings.get("box_size", "1280x720"), int(settings.get("box_fps", 30)))
+        if not settings.get("box_pin"):
+            settings["box_pin"] = f"{secrets.randbelow(900000) + 100000}"
+            store.save_settings(settings)
     requeue_unfinished(hub)
     cert, key, renewed = netinfo.ensure_certificate(store.config_dir() / "certificate")
     ips = netinfo.lan_addresses()
     print("\n  FootScope Lab", __version__)
     print(f"  Open on this computer:  http://127.0.0.1:{pc_port}")
+    if box:
+        print(f"  Camera box: open http://{ips[0] if ips else 'footscope.local'}:{pc_port} on a tablet/phone/laptop, PIN {settings['box_pin']}")
+        print(f"  Cameras: {hub.box.devices or 'none found - plug in two USB cameras'}")
     print(f"  Phones connect to:      https://{ips[0] if ips else 'this-pc'}:{phone_port}")
     print(f"  Data folder:            {st.root}")
     if renewed:
         print("  (A new security certificate was made: each phone shows the safety warning once.)")
     print("  Keep this window open while you use FootScope Lab. Close it to stop.\n")
     configs = [
-        uvicorn.Config(pc_app(hub), host="127.0.0.1", port=pc_port, log_level="warning"),
+        uvicorn.Config(pc_app(hub), host="0.0.0.0" if box else "127.0.0.1", port=pc_port, log_level="warning"),
         uvicorn.Config(phone_app(hub), host="0.0.0.0", port=phone_port, log_level="warning",
                        ssl_certfile=str(cert), ssl_keyfile=str(key)),
         uvicorn.Config(landing_app(hub), host="0.0.0.0", port=landing_port, log_level="warning"),

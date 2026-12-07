@@ -62,7 +62,8 @@ def _noop(step, frac, text=""):
 def run(videos: dict[str, str | Path], cams: list[calibration.Camera], out_dir: str | Path,
         work_dir: str | Path | None = None, backend: str = "mediapipe", session: dict | None = None,
         progress: Progress | None = None, level_floor: bool = True, cutoff_hz: float = 6.0,
-        sync_mode: str = "auto", max_lag_s: float = 1.0, allow_swap_check: bool = True) -> dict:
+        sync_mode: str = "auto", max_lag_s: float = 1.0, allow_swap_check: bool = True,
+        model_variant: str = "heavy") -> dict:
     """Process one walk. videos: camera name -> file. cams: calibrated cameras with the same names."""
     progress = progress or _noop
     t_start = time.time()
@@ -102,7 +103,9 @@ def run(videos: dict[str, str | Path], cams: list[calibration.Camera], out_dir: 
     for i, n in enumerate(names):
         def pg(f, i=i, n=n):
             progress("points", (i + f) / len(names), f"{STEPS[2][1]} (camera {n})")
-        kp, t = keypoints.detect(videos[n], backend=backend, cache=work_dir / f"{n}_{backend}.npz", progress=pg)
+        kw = {"variant": model_variant} if backend == "mediapipe" else {}
+        kp, t = keypoints.detect(videos[n], backend=backend, cache=work_dir / f"{n}_{backend}{'_' + model_variant if kw else ''}.npz",
+                                 progress=pg, **kw)
         kps.append(kp)
         times.append(t)
 
@@ -127,8 +130,8 @@ def run(videos: dict[str, str | Path], cams: list[calibration.Camera], out_dir: 
         except Exception:
             return np.inf
 
-    if sync_mode == "none":
-        sync_info["method"] = "already in sync"
+    if sync_mode in ("none", "clock"):
+        sync_info["method"] = "shared clock (camera box)" if sync_mode == "clock" else "already in sync"
         sync_info["offsets"] = {n: 0.0 for n in names}
     elif all(chirps[n]["time"] is not None for n in names):
         sync_info["method"] = "beep"
@@ -170,7 +173,9 @@ def run(videos: dict[str, str | Path], cams: list[calibration.Camera], out_dir: 
         same = agree(kps, times, (off[n0], off[n1]))
         if use[0].size == use[1].size:
             # crossed: video of n1 seen by camera n0. Each video keeps its own time shift.
-            if sync_info["method"] == "beep":
+            if sync_mode in ("none", "clock"):
+                offs_x = (0.0, 0.0)
+            elif sync_info["method"] == "beep":
                 offs_x = (off[n1] - off[n1], off[n0] - off[n1])
             else:
                 r = sync.motion_offset(sig[1], sig[0], max_lag_s=max_lag_s)

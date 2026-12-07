@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FootScope Lab – PIN</title><link rel="stylesheet" href="/web/shared/tokens.css">
+<style>main{max-width:420px;margin:12vh auto;padding:20px}input{font-size:2rem;text-align:center;letter-spacing:.3em}</style></head>
+<body><main class="card"><h1>FootScope Lab</h1><p>Type the PIN shown on the camera box screen or in its start-up message.</p>
+<form id="f"><label for="pin">PIN</label><input id="pin" inputmode="numeric" autocomplete="off" maxlength="12" autofocus>
+<p id="err" class="err" role="alert"></p><button class="btn primary" style="width:100%;margin-top:12px">Open</button></form></main>
+<script>
+{
+  document.getElementById("f").onsubmit = async (e) => {
+    e.preventDefault();
+    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: document.getElementById("pin").value.trim() }) });
+    if (r.ok) location.href = "/"; else document.getElementById("err").textContent = "Wrong PIN. Try again.";
+  };
+}
+</script></body></html>

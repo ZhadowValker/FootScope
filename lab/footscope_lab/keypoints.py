@@ -129,7 +129,21 @@ def detect_rtmpose(video: str | Path, mode: str = "balanced", device: str = "aut
     return np.array(out, dtype=np.float32), np.array(times)
 
 
-BACKENDS = {"mediapipe": detect_mediapipe, "rtmpose": detect_rtmpose}
+def detect_sidecar(video: str | Path, progress: Progress | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """Body points saved next to the video (``<video>.keypoints.npz`` with kp and t).
+
+    Used by tests, and to import points found by another program. Frame times come from the video.
+    """
+    z = np.load(str(video) + ".keypoints.npz")
+    t = media.frame_times(video)
+    kp = z["kp"].astype(np.float32)
+    n = min(len(kp), len(t))
+    if progress:
+        progress(1.0)
+    return kp[:n], t[:n]
+
+
+BACKENDS = {"mediapipe": detect_mediapipe, "rtmpose": detect_rtmpose, "sidecar": detect_sidecar}
 
 
 def detect(video: str | Path, backend: str = "mediapipe", cache: str | Path | None = None,

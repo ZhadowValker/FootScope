@@ -31,7 +31,17 @@ class VideoInfo:
     audio_start: float | None
 
 
-def _rotation(stream) -> int:
+def _rotation(stream, container=None) -> int:
+    """Degrees to turn the picture clockwise for display (0, 90, 180, 270)."""
+    if container is not None:
+        try:
+            for frame in container.decode(stream):
+                r = getattr(frame, "rotation", None)      # PyAV >= 14 reads the display matrix here
+                if r is not None:
+                    return int(round(-float(r))) % 360
+                break
+        except Exception:
+            pass
     try:
         dm = stream.side_data.get("DISPLAYMATRIX") if hasattr(stream, "side_data") else None
         if dm is not None:
@@ -60,9 +70,10 @@ def frame_times(path: str | Path) -> np.ndarray:
 
 def probe(path: str | Path) -> VideoInfo:
     path = str(path)
+    with av.open(path) as c0:
+        rot = _rotation(c0.streams.video[0], c0)
     with av.open(path) as c:
         vs = c.streams.video[0]
-        rot = _rotation(vs)
         w, h = vs.codec_context.width, vs.codec_context.height
         if rot in (90, 270):
             w, h = h, w
@@ -82,9 +93,12 @@ def iter_frames(path: str | Path, every: int = 1) -> Iterator[tuple[int, float, 
     with av.open(str(path)) as c:
         vs = c.streams.video[0]
         vs.thread_type = "AUTO"
-        rot = _rotation(vs)
+        rot = None
         i = 0
         for frame in c.decode(vs):
+            if rot is None:
+                r = getattr(frame, "rotation", None)
+                rot = int(round(-float(r))) % 360 if r is not None else _rotation(vs)
             if i % every == 0:
                 img = frame.to_ndarray(format="bgr24")
                 if rot == 90:

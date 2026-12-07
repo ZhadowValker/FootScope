@@ -181,3 +181,58 @@ def film(cams: list[Camera], X: np.ndarray, noise_px: float = 2.0, drop: float =
         kp[flip] = kp[flip][:, order]
         out.append(kp.astype(np.float32))
     return out
+
+
+def write_phone_video(path, kp: np.ndarray, fps: float, size=(192, 108), scale: float = 0.1,
+                      start_delay_s: float = 0.0, chirp_at_s: float | None = None, codec: str = "libx264") -> None:
+    """Make a small test video like a phone would send: picture + sound track with the sync chirp.
+
+    The matching 2D body points are saved next to it (``<video>.keypoints.npz``) and read back by
+    the 'sidecar' backend, so the whole pipeline runs without an AI model.
+    ``start_delay_s``: this phone started recording later than the reference clock.
+    ``chirp_at_s``: when the chirp plays on the reference clock.
+    """
+    import av
+    from pathlib import Path
+
+    from . import sync as _sync
+
+    path = Path(path)
+    n = len(kp)
+    container = av.open(str(path), "w")
+    vs = container.add_stream(codec if path.suffix == ".mp4" else "libvpx", rate=int(round(fps)))
+    vs.width, vs.height, vs.pix_fmt = size[0], size[1], "yuv420p"
+    acodec = "aac" if path.suffix == ".mp4" else "libopus"
+    rate = 48000
+    ast = container.add_stream(acodec, rate=rate)
+    ast.layout = "mono"
+    img = np.full((size[1], size[0], 3), 40, np.uint8)
+    for i in range(n):
+        fr = av.VideoFrame.from_ndarray(img, format="rgb24")
+        fr.pts = i
+        for p in vs.encode(fr):
+            container.mux(p)
+    for p in vs.encode():
+        container.mux(p)
+    dur = n / fps
+    audio = np.random.default_rng(0).normal(0, 0.02, int(dur * rate)).astype(np.float32)
+    if chirp_at_s is not None:
+        w = _sync.chirp_wave(rate) * 0.5
+        i0 = int(round((chirp_at_s - start_delay_s) * rate))
+        if 0 <= i0 < len(audio) - len(w):
+            audio[i0:i0 + len(w)] += w
+    frame_len = 1024
+    pts = 0
+    for k in range(0, len(audio) - frame_len, frame_len):
+        af = av.AudioFrame.from_ndarray(audio[k:k + frame_len].reshape(1, -1), format="flt", layout="mono")
+        af.sample_rate = rate
+        af.pts = pts
+        pts += frame_len
+        for p in ast.encode(af):
+            container.mux(p)
+    for p in ast.encode():
+        container.mux(p)
+    container.close()
+    k2 = kp.copy()
+    k2[..., :2] *= scale
+    np.savez_compressed(str(path) + ".keypoints.npz", kp=k2, t=np.arange(n) / fps)

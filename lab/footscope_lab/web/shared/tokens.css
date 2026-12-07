@@ -1,0 +1,59 @@
+/* FootScope Lab design tokens (docs/design/ux-spec.md section 4). Names match the 2D app. */
+:root, html[data-theme="clinic"] {
+  --bg:#F3F6F5; --surface:#FFFFFF; --surface2:#E9F0EE; --line:#DAE4E1; --field-border:#84948F;
+  --ink:#13211E; --mute:#4F5F5B;
+  --accent:#0B6E6E; --accent-hover:#095858; --accent-ink:#FFFFFF; --accent-soft:#DCEFEC; --accent-soft-ink:#095858;
+  --focus:#0B6E6E;
+  --ok:#166534; --okbg:#DCFCE7; --warn:#92400E; --warnbg:#FEF0C7; --bad:#B91C1C; --badbg:#FEE2E2;
+  --info:#1D4ED8; --infobg:#DBEAFE; --neutral:#4F5F5B; --neutralbg:#E9F0EE;
+  --rec:#C81E1E; --rec-ink:#FFFFFF; --left:#1D4ED8; --right:#B45309; --range:#DCFCE7; --range-edge:#166534;
+  --r:16px; --rb:12px; --bw:1px;
+  --shadow:0 1px 2px rgba(19,33,30,.06),0 8px 24px -12px rgba(19,33,30,.18);
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  color-scheme:light;
+}
+html[data-theme="contrast"] {
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface2:#EDEDED; --line:#000000; --field-border:#000000; --bw:2px;
+  --ink:#000000; --mute:#2B2B2B; --accent:#00504F; --accent-hover:#003B3A; --accent-soft:#FFFFFF; --accent-soft-ink:#00504F;
+  --focus:#000000; --ok:#0B4D24; --warn:#6B2F05; --bad:#8E1010; --info:#123A9E; --rec:#A10F0F; --shadow:none;
+}
+html[data-theme="dark"] {
+  --bg:#0B1218; --surface:#131E28; --surface2:#1C2A36; --line:#3A4F62; --field-border:#7D93A8;
+  --ink:#E6EEF5; --mute:#A2B4C4; --accent:#5ED0C8; --accent-hover:#7ADBD4; --accent-ink:#04201E;
+  --accent-soft:#163A3A; --accent-soft-ink:#9FE6E0; --focus:#7ADBD4;
+  --ok:#4ADE80; --okbg:rgba(74,222,128,.14); --warn:#FBBF24; --warnbg:rgba(251,191,36,.14);
+  --bad:#F87171; --badbg:rgba(248,113,113,.15); --info:#93C5FD; --infobg:rgba(147,197,253,.14);
+  --neutralbg:#1C2A36; --rec:#EF4444; --left:#93C5FD; --right:#FDBA74; --range:rgba(74,222,128,.18); --range-edge:#4ADE80;
+  --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html{font-size:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.5 var(--font)}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+h1{font-size:1.75rem} h2{font-size:1.3rem} h3{font-size:1.1rem}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:var(--rb);
+  border:var(--bw) solid transparent;font:600 1rem var(--font);cursor:pointer;text-decoration:none;background:var(--accent-soft);color:var(--accent-soft-ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:var(--badbg);color:var(--bad)}
+.btn.rec{background:var(--rec);color:var(--rec-ink)}
+.btn[aria-disabled="true"]{opacity:.55}
+.card{background:var(--surface);border:var(--bw) solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:.875rem;font-weight:600;background:var(--neutralbg);color:var(--neutral)}
+.chip.ok{background:var(--okbg);color:var(--ok)} .chip.warn{background:var(--warnbg);color:var(--warn)}
+.chip.bad{background:var(--badbg);color:var(--bad)} .chip.info{background:var(--infobg);color:var(--info)}
+.chip.rec{background:var(--rec);color:var(--rec-ink)}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:var(--bw) solid var(--field-border);border-radius:10px;
+  background:var(--surface);color:var(--ink);font:1rem var(--font)}
+.help{color:var(--mute);font-size:.9rem;margin:4px 0 0}
+.err{color:var(--bad);font-weight:600}
+.bar{height:12px;border-radius:6px;background:var(--surface2);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

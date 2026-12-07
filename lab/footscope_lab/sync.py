@@ -95,6 +95,10 @@ def motion_offset(sig_a: tuple[np.ndarray, np.ndarray], sig_b: tuple[np.ndarray,
     """
     ga, a = sig_a
     gb, b = sig_b
+    if min(len(a), len(b)) < rate * 0.5:
+        return {"offset": None, "quality": 0.0}
+    # never slide by more than 40 % of the shorter clip, so enough of both videos overlaps
+    max_lag_s = min(max_lag_s, 0.4 * min(len(a), len(b)) / rate)
     n = int(max_lag_s * rate)
     full = np.correlate(b, a, mode="full")           # lag k: b[i+k] ~ a[i]
     lags = np.arange(-len(a) + 1, len(b))

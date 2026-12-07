@@ -197,11 +197,15 @@ def calibrate_intrinsics(images: list[np.ndarray], spec: BoardSpec = DEFAULT_BOA
 
 
 def camera_from_board(name: str, image: np.ndarray, spec: BoardSpec = DEFAULT_BOARD,
-                      K: np.ndarray | None = None, dist: np.ndarray | None = None) -> Camera:
-    """Place one camera using one picture of the board lying flat on the floor.
+                      K: np.ndarray | None = None, dist: np.ndarray | None = None,
+                      upright: bool = True) -> Camera:
+    """Place one camera using one picture of the calibration board.
 
-    If the lens is not known, the focal length is estimated from the same picture
-    (the board must be seen at an angle, which it is when it lies on the floor).
+    upright=True (default): the board stands upright on the floor facing the phones.
+      World: X along the board, Z up (the board's vertical), Y away from the cameras.
+      The exact floor height is found later from the patient's feet (``level_to_floor``).
+    upright=False: the board lies flat on the floor; Z is made to point up.
+    If the lens is not known, the focal length is estimated from the same picture.
     """
     h, w = image.shape[:2]
     found = detect_board(image, spec)
@@ -228,16 +232,109 @@ def camera_from_board(name: str, image: np.ndarray, spec: BoardSpec = DEFAULT_BO
     ok, rvec, tvec = cv2.solvePnP(obj, img, K, dist, flags=cv2.SOLVEPNP_ITERATIVE)
     if not ok:
         raise ValueError(f"{name}: could not work out where the camera is.")
-    R, _ = cv2.Rodrigues(rvec)
+    Rb, _ = cv2.Rodrigues(rvec)
     t = tvec.ravel()
-    # Board coordinates: X along the board, Y along the board, Z = X x Y.
-    # Make Z point up (towards the camera side of the floor).
-    if (-R.T @ t)[2] < 0:
-        flip = np.diag([1.0, -1.0, -1.0])
-        R = R @ flip
-    proj, _ = cv2.projectPoints(obj, cv2.Rodrigues(R)[0], t, K, dist)
+    # Board coordinates (OpenCV): x along the board, y down the board, z into the board.
+    if upright:
+        A = np.array([[1.0, 0, 0], [0, 0, 1], [0, -1, 0]])    # world = A @ board: Z up = -y
+        R = Rb @ A.T
+    else:
+        R = Rb
+        if (-R.T @ t)[2] < 0:
+            R = R @ np.diag([1.0, -1.0, -1.0])
+    proj, _ = cv2.projectPoints(obj, rvec, tvec, K, dist)
     err = float(np.sqrt(np.mean(np.sum((proj.reshape(-1, 2) - img) ** 2, axis=1))))
     return Camera(name, K, np.asarray(dist, float), R, t, (w, h), err, source)
+
+
+def transform_cameras(cams: list[Camera], Rw: np.ndarray, tw: np.ndarray) -> list[Camera]:
+    """Move the world: new_X = Rw @ X + tw. Cameras are updated so they see the same thing."""
+    out = []
+    for c in cams:
+        R = c.R @ Rw.T
+        t = c.t - R @ tw
+        out.append(Camera(c.name, c.K.copy(), c.dist.copy(), R, t, c.size, c.error_px, c.source))
+    return out
+
+
+def _rot_to_z(n: np.ndarray) -> np.ndarray:
+    """Rotation that turns unit vector n into +Z."""
+    up0 = np.array([0, 0, 1.0])
+    v = np.cross(n, up0)
+    s_, c_ = np.linalg.norm(v), float(n @ up0)
+    if s_ < 1e-9:
+        return np.eye(3) if c_ > 0 else np.diag([1.0, -1.0, -1.0])
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + vx + vx @ vx * ((1 - c_) / s_ ** 2)
+
+
+def body_up(X: np.ndarray) -> np.ndarray | None:
+    """Average direction from the feet to the shoulders: people stand and walk upright."""
+    import warnings
+
+    from .skeleton import IDX
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        feet = np.nanmean(X[:, [IDX["l_ankle"], IDX["r_ankle"]]], axis=1)
+        sh = np.nanmean(X[:, [IDX["l_shoulder"], IDX["r_shoulder"]]], axis=1)
+    v = sh - feet
+    v = v[np.isfinite(v).all(-1)]
+    if len(v) < 10:
+        return None
+    m = np.median(v / np.linalg.norm(v, axis=-1, keepdims=True), axis=0)
+    return m / np.linalg.norm(m)
+
+
+def level_to_floor(X: np.ndarray, foot_idx: list[int]) -> tuple[np.ndarray, np.ndarray, dict]:
+    """Make the floor Z = 0 with Z pointing up. Returns (Rw, tw, info) for new_X = Rw @ X + tw.
+
+    1. "Up" is first taken from the body (feet -> shoulders), which works whatever way the board lay.
+    2. If the feet touched the floor at enough places, a plane is fitted to the lowest foot points
+       and used instead (more exact), as long as it agrees with the body.
+    3. The floor height is the level of the lowest foot points.
+    """
+    up = body_up(X)
+    if up is None:
+        up = np.array([0, 0, 1.0])
+    R1 = _rot_to_z(up)
+    Y = X @ R1.T
+    pts = Y[:, foot_idx].reshape(-1, 3)
+    pts = pts[np.isfinite(pts).all(-1)]
+    info = {"ok": True, "method": "body", "body_tilt_deg": round(float(np.degrees(np.arccos(np.clip(up[2], -1, 1)))), 1)}
+    if len(pts) < 30:
+        return R1, np.zeros(3), {"ok": False, "reason": "not enough foot points"}
+    low = pts[pts[:, 2] <= np.percentile(pts[:, 2], 30)]
+    Rw = R1
+    c = low.mean(0)
+    sv = np.linalg.svd(low - c, compute_uv=False) / np.sqrt(len(low))
+    if sv[1] >= 0.08:
+        rng = np.random.default_rng(0)
+        best = None
+        for _ in range(200):
+            s3 = low[rng.choice(len(low), 3, replace=False)]
+            n = np.cross(s3[1] - s3[0], s3[2] - s3[0])
+            if np.linalg.norm(n) < 1e-9:
+                continue
+            n /= np.linalg.norm(n)
+            n = n if n[2] > 0 else -n
+            if n[2] < 0.94:                     # must agree with the body within ~20 degrees
+                continue
+            inl = np.abs((low - s3[0]) @ n) < 0.02
+            if best is None or inl.sum() > best[1].sum():
+                best = (n, inl)
+        if best is not None and best[1].sum() > 0.5 * len(low):
+            P = low[best[1]]
+            _, _, vt = np.linalg.svd(P - P.mean(0))
+            n = vt[-1] if vt[-1][2] > 0 else -vt[-1]
+            Rw = _rot_to_z(n) @ R1
+            info.update({"method": "floor plane from feet", "plane_vs_body_deg": round(float(np.degrees(np.arccos(np.clip(n[2], -1, 1)))), 1),
+                         "residual_mm": round(float(np.std((P - P.mean(0)) @ n) * 1000), 1)})
+    Z = (X @ Rw.T)[:, foot_idx, 2].ravel()
+    Z = Z[np.isfinite(Z)]
+    tw = np.array([0, 0, -float(np.percentile(Z, 5))])
+    up0 = np.array([0, 0, 1.0])
+    info["tilt_deg"] = round(float(np.degrees(np.arccos(np.clip((Rw.T @ up0) @ up0, -1, 1)))), 1)
+    return Rw, tw, info
 
 
 def baseline_report(cams: list[Camera]) -> dict:
@@ -247,7 +344,111 @@ def baseline_report(cams: list[Camera]) -> dict:
         for j in range(i + 1, len(cams)):
             a, b = cams[i], cams[j]
             dist = float(np.linalg.norm(a.center - b.center))
-            za, zb = a.R[2], b.R[2]       # optical axes in world coordinates
+            za, zb = a.R[2], b.R[2]       # viewing directions in world coordinates
             ang = math.degrees(math.acos(float(np.clip(np.dot(za, zb), -1, 1))))
             out[f"{a.name}-{b.name}"] = {"distance_m": round(dist, 3), "angle_deg": round(ang, 1)}
     return out
+
+
+def refine_with_body(cams: list[Camera], kps: list[np.ndarray], min_conf: float = 0.6, max_frames: int = 400,
+                     fix_first: bool = True) -> tuple[list[Camera], dict]:
+    """Fine-tune cameras using the body points both cameras see (bundle adjustment).
+
+    Board photos give real-world scale and the floor, but phone lenses and small board photos
+    are never perfect.  Thousands of body points seen at the same moment by both phones tell us
+    how the cameras really relate.  We adjust each camera's focal length and the position/turn of
+    every camera except the first, keeping the distance between the cameras (the real-world scale).
+    """
+    from scipy.optimize import least_squares
+
+    from .triangulate import _dlt
+
+    V = len(cams)
+    T = min(len(k) for k in kps)
+    stride = max(1, T // max_frames)
+    frames = np.arange(0, T, stride)
+    uv = np.stack([cams[v].undistort_px(kps[v][frames, :, :2]) for v in range(V)], axis=2)  # (F,J,V,2)
+    conf = np.stack([kps[v][frames, :, 2] for v in range(V)], axis=2)
+    ok = (conf >= min_conf).all(-1) & np.isfinite(uv).all((-1, -2))
+    fi, ji = np.nonzero(ok)
+    if len(fi) < 60:
+        return cams, {"ok": False, "reason": "not enough body points seen by both cameras"}
+    obs = uv[fi, ji]                                  # (N,V,2)
+    w0 = np.ones(len(fi))
+    base = cams[1].center - cams[0].center
+    scale = float(np.linalg.norm(base))
+
+    def unpack(p):
+        out = []
+        k = 0
+        for v, c in enumerate(cams):
+            f = c.K[0, 0] * np.exp(p[k])
+            k += 1
+            K = c.K.copy()
+            K[0, 0] = f
+            K[1, 1] = f * c.K[1, 1] / c.K[0, 0]
+            if v == 0 and fix_first:
+                R, t = c.R, c.t
+            else:
+                dr = p[k:k + 3]
+                dc = p[k + 3:k + 6]
+                k += 6
+                R = cv2.Rodrigues(dr)[0] @ c.R
+                C = c.center + dc
+                t = -R @ C
+            out.append(Camera(c.name, K, np.zeros(5), R, t, c.size, c.error_px, c.source))
+        # keep the real-world scale: distance between camera 0 and 1 as measured by the board
+        if V >= 2:
+            c0, c1 = out[0].center, out[1].center
+            s = scale / max(np.linalg.norm(c1 - c0), 1e-9)
+            for v in range(1, V):
+                C = c0 + (out[v].center - c0) * s
+                out[v] = Camera(out[v].name, out[v].K, out[v].dist, out[v].R, -out[v].R @ C, out[v].size, out[v].error_px, out[v].source)
+        return out
+
+    # bones: thigh and shin must keep their length over time (a stretched solution is wrong)
+    from .skeleton import IDX as _IDX
+    segs = [(_IDX[f"{s}_{a}"], _IDX[f"{s}_{b}"]) for s in "lr" for a, b in (("hip", "knee"), ("knee", "ankle"))]
+    full_uv = uv
+    seg_frames = [np.nonzero(ok[:, a] & ok[:, b])[0] for a, b in segs]
+    n_pts = len(fi)
+
+    def resid(p):
+        cs = unpack(p)
+        P = np.stack([c.P for c in cs])
+        X = _dlt(P, obs, np.ones(obs.shape[:2]))
+        Xh = np.concatenate([X, np.ones((len(X), 1))], -1)
+        q = np.einsum("vij,nj->nvi", P, Xh)
+        q = q[..., :2] / q[..., 2:3]
+        r = [((q - obs) * w0[:, None, None]).ravel()]
+        # bone-length steadiness, expressed so 1 % length change ~ 1 pixel of error
+        for (a, b), fr in zip(segs, seg_frames):
+            if len(fr) < 10:
+                continue
+            Xa = _dlt(P, full_uv[fr, a], np.ones((len(fr), V)))
+            Xb = _dlt(P, full_uv[fr, b], np.ones((len(fr), V)))
+            L = np.linalg.norm(Xa - Xb, axis=-1)
+            r.append((L / np.median(L) - 1) * 100.0)
+        # lens prior: focal length stays near the starting value (10 % ~ as costly as all points 3 px off)
+        f_dev = p[[sum(1 + (6 if (k > 0 or not fix_first) else 0) for k in range(v)) for v in range(V)]]
+        r.append(f_dev / 0.10 * 3.0 * np.sqrt(n_pts))
+        return np.concatenate(r)
+
+    n_par = V + 6 * (V - (1 if fix_first else 0))
+    p0 = np.zeros(n_par)
+    def reproj_px(p):
+        return float(np.median(np.linalg.norm(resid(p)[:n_pts * V * 2].reshape(-1, 2), axis=1)))
+
+    before = reproj_px(p0)
+    sol = least_squares(resid, p0, loss="huber", f_scale=5.0, max_nfev=300)
+    after = reproj_px(sol.x)
+    if not np.isfinite(after) or after > before:
+        return cams, {"ok": False, "before_px": round(float(before), 2), "after_px": round(float(after), 2)}
+    new = unpack(sol.x)
+    # keep each camera's lens distortion: points were undistorted with the old values
+    for c_new, c_old in zip(new, cams):
+        c_new.dist = c_old.dist.copy()
+        c_new.source = c_old.source + " + refined from body"
+    info = {"ok": True, "before_px": round(float(before), 2), "after_px": round(float(after), 2), "points": int(len(fi)),
+            "focal_change_pct": [round((c.K[0, 0] / o.K[0, 0] - 1) * 100, 1) for c, o in zip(new, cams)]}
+    return new, info

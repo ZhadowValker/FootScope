@@ -1,0 +1,8 @@
+{
+ "what": "Same 2-iPhone walking videos processed by FootScope Lab (MediaPipe) and by OpenCap (HRNet + marker augmenter). OpenCap's reference keypoints (walk.trc) were run through FootScope's own event and measurement code; knee/hip ranges also checked against OpenCap's OpenSim model output (walk.mot).",
+ "source": "stanfordnmbl/opencap-test-data, Data/sync_2-cameras (not redistributed here: no licence stated). Note: the Cam0/Cam1 video folders and calibration files in that test case are crossed; FootScope detected and corrected this automatically.",
+ "date": "2026-12-07",
+ "footscope": {"speed_m_s": 0.855, "cadence": 93.1, "step_length_m": 0.553, "step_width_m": 0.068, "stride_time_s": 1.292, "stance_pct": 69.7, "knee_rom_deg": 55.0, "knee_peak_swing_deg": 55.8, "hip_rom_deg": 39.7, "reprojection_px": 1.37},
+ "opencap":   {"speed_m_s": 0.855, "cadence": 95.6, "step_length_m": 0.547, "step_width_m": 0.100, "stride_time_s": 1.250, "stance_pct": 71.4, "knee_rom_deg": 57.7, "knee_peak_swing_deg": 58.3, "hip_rom_deg": 41.5, "opensim_knee_range_R_L_deg": [55.5, 62.9]},
+ "notes": "Short trial (about 2 strides per side), so cadence/stance are based on few steps. Step width differs by 3 cm because the two AI models place the heel point differently."
+}

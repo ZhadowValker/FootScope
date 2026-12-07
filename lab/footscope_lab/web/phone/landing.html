@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FootScope camera</title>
+<style>
+body{margin:0;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F3F6F5;color:#13211E}
+main{max-width:520px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:26px;line-height:1.2}
+.tabs{display:flex;gap:8px;margin:16px 0}
+.tabs button{flex:1;min-height:48px;border-radius:12px;border:1px solid #84948F;background:#fff;font:600 16px system-ui}
+.tabs button[aria-selected=true]{background:#0B6E6E;color:#fff;border-color:#0B6E6E}
+ol{padding-left:22px} li{margin:8px 0}
+.cta{display:block;width:100%;min-height:64px;border:0;border-radius:14px;background:#0B6E6E;color:#fff;font:700 19px system-ui;margin-top:20px}
+.note{background:#FEF0C7;color:#92400E;padding:10px 12px;border-radius:10px}
+.code{display:flex;gap:10px;justify-content:center;margin:16px 0}
+.code input{width:60px;height:64px;font-size:30px;text-align:center;border:2px solid #84948F;border-radius:12px}
+.mute{color:#4F5F5B}
+</style></head>
+<body><main>
+<p id="checking">Checking this phone…</p>
+<section id="steps" hidden>
+  <h1>This phone will be a camera for FootScope</h1>
+  <p>Next you will see a safety warning. It is expected: the phone is talking only to the clinic computer, not the internet.</p>
+  <p class="note" id="back" hidden>You chose "Back to safety". That is OK. Tap Continue and choose the other option.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-android" aria-selected="true">Android</button>
+    <button role="tab" id="t-ios" aria-selected="false">iPhone</button>
+  </div>
+  <ol id="android"><li>Tap <b>Advanced</b> (or "Details").</li><li>Tap <b>Proceed to <span class="ip"></span> (unsafe)</b> or "Proceed to website".</li></ol>
+  <ol id="ios" hidden><li>Tap <b>Show Details</b>.</li><li>Tap <b>visit this website</b>.</li><li>Tap <b>Visit Website</b> again to confirm.</li></ol>
+  <button class="cta" id="go">Continue</button>
+</section>
+<section id="enter" hidden>
+  <h1>Enter the code shown on the computer</h1>
+  <div class="code"><input inputmode="numeric" maxlength="4" id="c" aria-label="4-digit code" autocomplete="off"></div>
+  <p class="mute" id="cerr" role="alert"></p>
+  <button class="cta" id="join">Join</button>
+</section>
+</main>
+<script>
+{
+  const port = "__HTTPS_PORT__";
+  const host = location.hostname;
+  const m = location.pathname.match(/\/j\/(\d{4})/);
+  let code = m ? m[1] : "";
+  document.querySelectorAll(".ip").forEach(e => e.textContent = host);
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const tab = ios => {
+    document.getElementById("android").hidden = ios; document.getElementById("ios").hidden = !ios;
+    document.getElementById("t-android").setAttribute("aria-selected", !ios); document.getElementById("t-ios").setAttribute("aria-selected", ios);
+  };
+  tab(isIOS);
+  document.getElementById("t-android").onclick = () => tab(false);
+  document.getElementById("t-ios").onclick = () => tab(true);
+  const target = () => `https://${host}:${port}/cam?s=${encodeURIComponent(code)}`;
+  const seen = Number(sessionStorage.getItem("fs-landing") || 0);
+  if (Date.now() - seen < 120000) document.getElementById("back").hidden = false;
+  document.getElementById("go").onclick = () => { sessionStorage.setItem("fs-landing", Date.now()); location.href = target(); };
+  document.getElementById("join").onclick = () => {
+    const v = document.getElementById("c").value.trim();
+    if (!/^\d{4}$/.test(v)) { document.getElementById("cerr").textContent = "Type the 4 numbers shown on the computer."; return; }
+    code = v; history.replaceState(null, "", "/j/" + v); start();
+  };
+  function start() {
+    document.getElementById("enter").hidden = true;
+    const ctl = new AbortController();
+    setTimeout(() => ctl.abort(), 1500);
+    fetch(`https://${host}:${port}/ping`, { signal: ctl.signal, mode: "cors" })
+      .then(r => r.ok ? location.replace(target()) : Promise.reject())
+      .catch(() => { document.getElementById("checking").hidden = true; document.getElementById("steps").hidden = false; });
+  }
+  if (code) start(); else { document.getElementById("checking").hidden = true; document.getElementById("enter").hidden = false; }
+}
+</script>
+</body></html>

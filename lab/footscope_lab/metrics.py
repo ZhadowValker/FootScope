@@ -178,7 +178,10 @@ def compute(X: np.ndarray, fps: float, ev: Events, belt_speed: float | None = No
             continue
         ha, hb = X[a, IDX[f"{sa}_heel"]], X[b, IDX[f"{sb}_heel"]]
         d = hb - ha
-        length = None if (pa.treadmill and belt_speed is None) else float(d @ pa.forward + (belt_speed or 0) * (b - a) / fps * pa.treadmill)
+        if pa.treadmill and belt_speed is None:
+            length = None
+        else:
+            length = float(d @ pa.forward + ((belt_speed or 0) * (b - a) / fps if pa.treadmill else 0.0))
         width = float(abs(d @ pa.left))
         steps.append({"start": a, "end": b, "side": sb, "time": (b - a) / fps, "length": length, "width": width})
 
@@ -230,7 +233,8 @@ def compute(X: np.ndarray, fps: float, ev: Events, belt_speed: float | None = No
         ("length", "stride_length", "Stride length", "m", "Distance covered in two steps (same heel to same heel)."),
         ("time", "stride_time", "Stride time", "s", "Time for two steps."),
         ("stance_pct", "stance_pct", "Stance time (foot on the ground)", "% of stride", "Share of each stride that the foot is on the ground."),
-        ("double_support_pct", "double_support_pct", "Both feet on the ground", "% of stride", "Share of each stride with both feet down. Higher can mean more caution."),
+        ("double_support_pct", "double_support_pct", "Both feet on the ground", "% of stride",
+         "Share of each stride with both feet down. Higher can mean more caution."),
     ]:
         v = side_vals(key, strides)
         m = Metric(mid, name, unit, help=help_)

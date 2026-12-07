@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B6E6E">
+<title>FootScope camera</title>
+<link rel="stylesheet" href="/web/shared/tokens.css">
+<style>
+body{font-size:17px;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:48px;background:var(--surface);border-bottom:1px solid var(--line);font-weight:600}
+.badge{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:800}
+.top .grow{flex:1}
+main{flex:1;display:flex;flex-direction:column;padding:16px;gap:14px;max-width:640px;width:100%;margin:0 auto}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-height:58dvh;align-self:center;width:auto;height:58dvh}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage .guide{position:absolute;left:0;right:0;border-top:2px dashed rgba(255,255,255,.75)}
+.stage .chips{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.stage .dont{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;text-align:center}
+body.recording .stage{outline:6px solid var(--rec)}
+.big{min-height:64px;width:100%;font-size:1.15rem}
+.tiles{display:grid;gap:12px}
+.tile{min-height:120px;text-align:left;padding:16px;border-radius:16px;border:2px solid var(--field-border);background:var(--surface);color:var(--ink);font:inherit;display:flex;gap:14px;align-items:center}
+.tile .badge{width:56px;height:56px;font-size:1.6rem;flex:none}
+.tile[disabled]{opacity:.5}
+.overlay{position:fixed;inset:0;background:rgba(11,18,24,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:9}
+.overlay .btn{margin-top:16px}
+.hold{position:relative;overflow:hidden}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)}
+.timer{font-size:2.4rem;font-weight:800;font-variant-numeric:tabular-nums}
+.tick{font-size:4rem;color:var(--ok);text-align:center}
+</style></head>
+<body>
+<div class="top"><span class="badge" id="roleBadge">?</span><span class="grow" id="roleName">FootScope camera</span>
+  <span class="chip" id="conn">Connecting</span></div>
+<main id="main"></main>
+<div class="overlay" id="offline" hidden><h2>Lost connection to the computer</h2>
+  <p>Trying again… Check this phone is on the same Wi-Fi as the computer and the FootScope window on the computer is open.</p>
+  <button class="btn primary" id="retry">Try again now</button></div>
+<script src="/web/phone/phone.js"></script>
+</body></html>

@@ -1,0 +1,68 @@
+name: FootScope Lab CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  plan-and-docs:
+    name: Plan and docs check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python lab/scripts/check_docs.py
+      - name: Normal-range table parses
+        run: python -c "import json; d=json.load(open('lab/footscope_lab/norms.json')); assert len(d) > 10; print(len(d), 'norms')"
+
+  engine-tests:
+    name: Engine tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q -m "not slow"
+
+  sample-videos:
+    name: Real sample videos (4 cameras, MediaPipe)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2
+      - run: pip install -e ".[dev]"
+      - run: pytest -q -m slow
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample-results
+          path: lab/benchmarks/
+
+  web:
+    name: Web pages syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: |
+          for f in $(find lab/footscope_lab/web -name "*.js" -not -path "*/vendor/*"); do node --check "$f" || exit 1; done
+          echo "JS OK"

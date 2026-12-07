@@ -1,0 +1,254 @@
+[
+ {
+  "id": "walking_speed",
+  "name_plain": "Walking speed",
+  "unit": "m/s",
+  "normal_low": 1.24,
+  "normal_high": 1.43,
+  "population": "Healthy adults 20-69 y, comfortable speed; range of sex-by-decade MEANS (70-79: men 1.26, women 1.13; 80-99: men 0.97, women 0.94)",
+  "source": "Bohannon & Andrews 2011, Physiotherapy 97:182 (decade table via secondary source, to verify)"
+ },
+ {
+  "id": "walking_speed_slow_flag",
+  "name_plain": "Slow walking cut-point (older adults)",
+  "unit": "m/s",
+  "normal_low": 1.0,
+  "normal_high": null,
+  "population": "Community-dwelling adults 65+; below 1.0 and below 0.8 m/s are common slow-gait cut-points",
+  "source": "Working-group cut-points (to verify); Studenski 2011 JAMA 305:50"
+ },
+ {
+  "id": "cadence",
+  "name_plain": "Steps per minute",
+  "unit": "steps/min",
+  "normal_low": 100,
+  "normal_high": 120,
+  "population": "Healthy adults, comfortable speed (sources range 95-125)",
+  "source": "Textbook values, e.g. Perry & Burnfield 2010 (to verify)"
+ },
+ {
+  "id": "step_length",
+  "name_plain": "Step length",
+  "unit": "m",
+  "normal_low": 0.6,
+  "normal_high": 0.8,
+  "population": "Healthy adults, comfortable speed",
+  "source": "Derived from speed and cadence norms (to verify; replace with Fukuchi 2018 data)"
+ },
+ {
+  "id": "stride_length",
+  "name_plain": "Stride length",
+  "unit": "m",
+  "normal_low": 1.2,
+  "normal_high": 1.6,
+  "population": "Healthy adults, comfortable speed",
+  "source": "Derived as 2 x step length (to verify)"
+ },
+ {
+  "id": "step_width",
+  "name_plain": "Width between feet",
+  "unit": "m",
+  "normal_low": 0.04,
+  "normal_high": 0.12,
+  "population": "Healthy adults, GAITRite walkway; mean 0.081 +/- 1 SD (0.039)",
+  "source": "Brinkerhoff, Murrah & Roper 2023, Sci Rep (mean +/- 1 SD band is our derivation, to verify)"
+ },
+ {
+  "id": "step_width_variability",
+  "name_plain": "Step width steadiness (SD)",
+  "unit": "cm",
+  "normal_low": null,
+  "normal_high": 2.5,
+  "population": "Adults; below 1.97 cm 'optimal', above 2.5 cm 'excessive' (age-related change)",
+  "source": "Skiadopoulos et al. 2020, J NeuroEng Rehabil (to verify)"
+ },
+ {
+  "id": "stride_time",
+  "name_plain": "Time per stride",
+  "unit": "s",
+  "normal_low": 1.0,
+  "normal_high": 1.2,
+  "population": "Healthy adults, comfortable speed",
+  "source": "Derived from cadence 100-120 steps/min (to verify)"
+ },
+ {
+  "id": "stance_pct",
+  "name_plain": "Foot-on-ground share",
+  "unit": "% gait cycle",
+  "normal_low": 58,
+  "normal_high": 62,
+  "population": "Healthy adults, comfortable speed (about 60%)",
+  "source": "Perry & Burnfield 2010; +/-2% band is an engineering heuristic (to verify)"
+ },
+ {
+  "id": "swing_pct",
+  "name_plain": "Foot-in-air share",
+  "unit": "% gait cycle",
+  "normal_low": 38,
+  "normal_high": 42,
+  "population": "Healthy adults, comfortable speed (about 40%)",
+  "source": "Perry & Burnfield 2010; +/-2% band is an engineering heuristic (to verify)"
+ },
+ {
+  "id": "double_support_pct",
+  "name_plain": "Both-feet-down share",
+  "unit": "% gait cycle",
+  "normal_low": 16,
+  "normal_high": 24,
+  "population": "Healthy adults, comfortable speed (about 20% total); decreases with speed",
+  "source": "Textbook value about 20%; +/-4% band is an engineering heuristic (to verify)"
+ },
+ {
+  "id": "symmetry_ratio",
+  "name_plain": "Left-right balance (ratio, larger/smaller)",
+  "unit": "ratio",
+  "normal_low": 0.98,
+  "normal_high": 1.08,
+  "population": "Healthy adults; step length, swing time, stance time",
+  "source": "Patterson et al. 2010 Gait Posture 31:241, as cited secondarily (to verify)"
+ },
+ {
+  "id": "symmetry_index",
+  "name_plain": "Left-right balance (index)",
+  "unit": "%",
+  "normal_low": null,
+  "normal_high": null,
+  "population": "No agreed normal limit",
+  "source": "Robinson et al. 1987 (formula only)"
+ },
+ {
+  "id": "knee_flexion_rom_gait",
+  "name_plain": "Knee bend range while walking",
+  "unit": "deg",
+  "normal_low": 55,
+  "normal_high": 65,
+  "population": "Healthy adults, comfortable speed",
+  "source": "Kadaba 1990; Perry & Burnfield 2010 (to verify)"
+ },
+ {
+  "id": "knee_flexion_peak_swing",
+  "name_plain": "Peak knee bend in swing",
+  "unit": "deg",
+  "normal_low": 55,
+  "normal_high": 65,
+  "population": "Healthy adults, comfortable speed (about 60 deg)",
+  "source": "Kadaba 1990; Perry & Burnfield 2010 (to verify)"
+ },
+ {
+  "id": "knee_frontal_static",
+  "name_plain": "Knee alignment standing (bow-leg/knock-knee)",
+  "unit": "deg (+ varus)",
+  "normal_low": null,
+  "normal_high": null,
+  "population": "Adults; X-ray mechanical axis about 1-2 deg varus on average, and >=3 deg varus in 32% of healthy men and 17% of women; keypoint angle is NOT an X-ray angle",
+  "source": "Moreland 1987; Bellemans 2012 (no keypoint-based norm exists)"
+ },
+ {
+  "id": "fppa_drop_jump_female",
+  "name_plain": "Knee caving-in on landing (women)",
+  "unit": "deg (+ valgus)",
+  "normal_low": 7,
+  "normal_high": 13,
+  "population": "Physically active women 18-28 y, drop-jump landing (NOT walking)",
+  "source": "Herrington & Munro 2010, Phys Ther Sport 11:56 (to verify)"
+ },
+ {
+  "id": "fppa_drop_jump_male",
+  "name_plain": "Knee caving-in on landing (men)",
+  "unit": "deg (+ valgus)",
+  "normal_low": 3,
+  "normal_high": 8,
+  "population": "Physically active men 18-28 y, drop-jump landing (NOT walking)",
+  "source": "Herrington & Munro 2010, Phys Ther Sport 11:56 (to verify)"
+ },
+ {
+  "id": "knee_frontal_dynamic_gait",
+  "name_plain": "Knee caving-in while walking",
+  "unit": "deg (+ varus)",
+  "normal_low": null,
+  "normal_high": null,
+  "population": "No validated walking norm for markerless/FPPA",
+  "source": "Willson & Davis 2008; Wade et al. 2022"
+ },
+ {
+  "id": "hip_adduction_peak_stance",
+  "name_plain": "Hip moving toward midline (peak)",
+  "unit": "deg",
+  "normal_low": 5,
+  "normal_high": 10,
+  "population": "Healthy adults, comfortable speed; women higher than men",
+  "source": "Kadaba 1990; Mullerpatan et al. 2025 (to verify)"
+ },
+ {
+  "id": "pelvic_drop_swing_side",
+  "name_plain": "Hip drop on swing side (Trendelenburg sign)",
+  "unit": "deg",
+  "normal_low": null,
+  "normal_high": 4,
+  "population": "Adults; >4 deg in swing or >8 deg peak in stance used as positive criterion",
+  "source": "Westhoff et al. via Bailey et al. 2016 (to verify)"
+ },
+ {
+  "id": "pelvic_obliquity_rom",
+  "name_plain": "Hip tilt range per stride",
+  "unit": "deg",
+  "normal_low": 5,
+  "normal_high": 8,
+  "population": "Healthy adults, comfortable speed",
+  "source": "Textbook values (to verify)"
+ },
+ {
+  "id": "trunk_lateral_lean",
+  "name_plain": "Body leaning sideways",
+  "unit": "deg",
+  "normal_low": null,
+  "normal_high": null,
+  "population": "No trustworthy normative range found",
+  "source": "Hunt et al. 2008 (patients, not norms)"
+ },
+ {
+  "id": "foot_progression_angle",
+  "name_plain": "Toes pointing in/out (+ out)",
+  "unit": "deg",
+  "normal_low": -3,
+  "normal_high": 20,
+  "population": "Adults (mean about +10 deg)",
+  "source": "Staheli et al. 1985, JBJS Am 67:39 (adult values to verify)"
+ },
+ {
+  "id": "foot_strike_angle_walking",
+  "name_plain": "Heel-first landing angle (+ toes up)",
+  "unit": "deg",
+  "normal_low": null,
+  "normal_high": null,
+  "population": "Walking: heel-first expected, no validated cut-offs; running cut-offs rearfoot >8.0, forefoot < -1.6",
+  "source": "Altman & Davis 2012, Gait Posture 35:298 (running only)"
+ },
+ {
+  "id": "stride_time_cv",
+  "name_plain": "Step-to-step steadiness (stride time CV)",
+  "unit": "%",
+  "normal_low": null,
+  "normal_high": 3.0,
+  "population": "Healthy adults; needs >=15 steady strides (ideally >50)",
+  "source": "Hausdorff 2005 says 'a few percent'; 3% upper value is a heuristic (to verify)"
+ },
+ {
+  "id": "walking_speed_mcid_small",
+  "name_plain": "Smallest meaningful change in walking speed",
+  "unit": "m/s",
+  "normal_low": 0.05,
+  "normal_high": null,
+  "population": "Older adults (change between visits, not a range)",
+  "source": "Perera et al. 2006, J Am Geriatr Soc 54:743"
+ },
+ {
+  "id": "walking_speed_mcid_substantial",
+  "name_plain": "Substantial meaningful change in walking speed",
+  "unit": "m/s",
+  "normal_low": 0.1,
+  "normal_high": null,
+  "population": "Older adults (change between visits, not a range)",
+  "source": "Perera et al. 2006, J Am Geriatr Soc 54:743"
+ }
+]

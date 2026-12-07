@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "footscope-lab"
+version = "0.1.0"
+description = "Free 2-phone walking lab that runs on one PC (FootScope Lab)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "opencv-contrib-python-headless>=4.9",
+    "av>=12",
+    "mediapipe>=0.10.14",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "python-multipart>=0.0.9",
+    "cryptography>=42",
+    "qrcode>=7.4",
+    "pillow>=10",
+]
+
+[project.optional-dependencies]
+rtmpose = ["rtmlib>=0.0.13", "onnxruntime>=1.17"]
+rtmpose-windows-gpu = ["rtmlib>=0.0.13", "onnxruntime-directml>=1.17"]
+dev = ["pytest>=8", "ruff>=0.4", "httpx>=0.27"]
+
+[project.scripts]
+footscope-lab = "footscope_lab.cli:main"
+
+[tool.setuptools]
+packages = ["footscope_lab"]
+
+[tool.setuptools.package-data]
+footscope_lab = ["norms.json", "web/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: needs the sample videos and the MediaPipe model (downloads ~30 MB once)"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E741", "B008", "B905"]

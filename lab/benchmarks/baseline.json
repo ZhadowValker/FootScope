@@ -1,0 +1,64 @@
+{
+ "person_found": {
+  "cam01": 1.0,
+  "cam02": 1.0,
+  "cam03": 1.0,
+  "cam04": 1.0
+ },
+ "four_cams": {
+  "median_reproj_px": 12.175899019251919,
+  "valid_fraction": 0.8947368421052632
+ },
+ "pairs": {
+  "cam01+cam02": {
+   "median_reproj_px": 3.43,
+   "legs_vs_4cam_mm": 70.3,
+   "feet_vs_4cam_mm": 45.0
+  },
+  "cam01+cam03": {
+   "median_reproj_px": 9.74,
+   "legs_vs_4cam_mm": 62.3,
+   "feet_vs_4cam_mm": 40.3
+  },
+  "cam01+cam04": {
+   "median_reproj_px": 5.32,
+   "legs_vs_4cam_mm": 32.6,
+   "feet_vs_4cam_mm": 18.4
+  },
+  "cam02+cam03": {
+   "median_reproj_px": 7.54,
+   "legs_vs_4cam_mm": 38.6,
+   "feet_vs_4cam_mm": 27.4
+  },
+  "cam02+cam04": {
+   "median_reproj_px": 2.88,
+   "legs_vs_4cam_mm": 30.3,
+   "feet_vs_4cam_mm": 28.3
+  },
+  "cam03+cam04": {
+   "median_reproj_px": 9.44,
+   "legs_vs_4cam_mm": 21.8,
+   "feet_vs_4cam_mm": 20.3
+  }
+ },
+ "bones": {
+  "l_thigh": {
+   "mean_m": 0.384,
+   "cv_pct": 1.67
+  },
+  "r_thigh": {
+   "mean_m": 0.4,
+   "cv_pct": 4.22
+  },
+  "l_shank": {
+   "mean_m": 0.364,
+   "cv_pct": 2.46
+  },
+  "r_shank": {
+   "mean_m": 0.376,
+   "cv_pct": 2.36
+  },
+  "thigh_lr_diff_pct": 4.08,
+  "shank_lr_diff_pct": 3.24
+ }
+}
